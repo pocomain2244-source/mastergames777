@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>mastergames7</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui;}
+body{background:#000;color:#fff;overflow-x:hidden}
+
+/* SPLASH */
+#splash{
+position:fixed;inset:0;
+background:radial-gradient(circle,#111,#000);
+display:flex;align-items:center;justify-content:center;
+z-index:9999;flex-direction:column;
+animation:fadeout 1s ease 3s forwards;
+}
+#splash h1{color:#d4af37;font-size:40px;letter-spacing:3px}
+#splash span{color:#aaa;margin-top:10px}
+@keyframes fadeout{to{opacity:0;pointer-events:none}}
+
+/* LOADER */
+#loader{
+position:fixed;inset:0;
+background:#000;display:none;
+align-items:center;justify-content:center;
+z-index:9998;
+}
+#loader div{
+width:60px;height:60px;border-radius:50%;
+border:4px solid #222;border-top:4px solid #d4af37;
+animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* HEADER */
+.header{
+display:flex;justify-content:space-between;align-items:center;
+padding:14px 20px;background:#050505;border-bottom:1px solid #d4af3722;
+}
+.logo{color:#d4af37;font-weight:700;font-size:20px}
+.controls button{
+background:#111;color:#d4af37;border:1px solid #d4af3744;
+padding:6px 12px;border-radius:8px;cursor:pointer;margin-left:6px;
+}
+
+/* SEARCH */
+.search{padding:15px;display:flex;justify-content:center}
+.search input{
+width:90%;max-width:500px;
+padding:12px;border-radius:25px;
+background:#111;border:none;color:#fff;
+}
+
+/* GRID */
+.grid{
+padding:20px;
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+gap:18px;
+}
+
+/* CARD */
+.card{
+background:#0a0a0a;border-radius:16px;overflow:hidden;
+cursor:pointer;transition:.3s;
+box-shadow:0 0 20px #000;
+position:relative;
+}
+.card:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 0 30px #d4af3744;}
+.thumb{
+height:120px;
+background-size:cover;
+background-position:center;
+background-color:#111;
+}
+.title{
+padding:10px;text-align:center;font-size:13px;
+}
+.tag{font-size:10px;color:#d4af37}
+
+/* FAVORITO */
+.fav{
+position:absolute;top:6px;right:6px;
+font-size:18px;color:#888;cursor:pointer;
+}
+.fav.active{color:#d4af37}
+
+/* PLAYER */
+.player{
+position:fixed;inset:0;
+background:#000;display:none;
+flex-direction:column;z-index:999;
+}
+.player-top{
+display:flex;justify-content:space-between;
+align-items:center;padding:10px;
+background:#050505;border-bottom:1px solid #d4af3733;
+}
+.player-top span{color:#d4af37}
+.player-top button{
+background:#d4af37;color:#000;
+border:none;padding:6px 12px;border-radius:8px;
+cursor:pointer;font-weight:600;
+}
+.player iframe{flex:1;width:100%;border:none}
+
+/* FULLSCREEN BTN */
+#fullscreenBtn{
+position:fixed;bottom:15px;right:15px;
+background:#d4af37;color:#000;
+padding:10px 14px;border-radius:50%;
+cursor:pointer;z-index:900;
+}
+</style>
+</head>
+
+<body>
+
+<div id="splash">
+<h1>MASTERGAMES7</h1>
+<span>Luxury Arcade Platform</span>
+</div>
+
+<div id="loader"><div></div></div>
+
+<div class="header">
+<div class="logo">mastergames7</div>
+<div class="controls">
+<button onclick="showFavorites()">⭐</button>
+<button onclick="showRanking()">🏆</button>
+<button onclick="createProfile()">👤</button>
+</div>
+</div>
+
+<div class="search">
+<input id="search" placeholder="Buscar juegos...">
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="player" id="player">
+<div class="player-top">
+<span id="playerTitle">Game</span>
+<div>
+<button onclick="toggleFavorite()">⭐</button>
+<button onclick="closeGame()">Cerrar</button>
+</div>
+</div>
+<iframe id="playerFrame"></iframe>
+</div>
+
+<div id="fullscreenBtn" onclick="toggleFullscreen()">⛶</div>
+
+<script>
+/* =========================
+   JUEGOS 100% EMBED
+========================= */
+const games = [
+/* LOS DOS ORIGINALES FUNCIONALES */
+{
+ name:'Eggy Car',
+ url:'https://minix.games/games/eggy-car/index.html',
+ cat:'Racing',
+ img:'https://imgs.search.brave.com/IT6BKP2vtMZPqH1rXmajBkwLkb40RkaoodYIPeUJcJI/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9lZ2d5/Y2FyMi5pby9kYXRh/L2ltYWdlL2VnZ3kt/Y2FyLWdhbWUuanBn'
+},
+{
+ name:'A Small World Cup',
+ url:'https://minix.games/games/a-small-world-cup/index.html',
+ cat:'Sports',
+ img:'https://imgs.search.brave.com/2eN7piSQwfHaDPEBVYtwMBvJXXQqsAnT299HlIarO9c/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9jZG4t/MS53ZWJjYXRhbG9n/LmlvL2NhdGFsb2cv/cG9raS1hLXNtYWxs/LXdvcmxkLWN1cC9w/b2tpLWEtc21hbGwt/d29ybGQtY3VwLWlj/b24tZmlsbGVkLTI1/Ni5wbmc_dj0xNzE0/Nzc5NTEzNTY5'
+},
+
+/* GAMEDISTRIBUTION */
+{
+ name:'Arcade Challenge',
+ url:'https://html5.gamedistribution.com/212dcfed3c2b4568b0069fcc346ad421/',
+ cat:'Arcade',
+ img:'https://img.gamedistribution.com/212dcfed3c2b4568b0069fcc346ad421-512x384.jpg'
+},
+{
+ name:'Puzzle Adventure',
+ url:'https://html5.gamedistribution.com/d710f86a708c4c3ea46336dbfe177567/',
+ cat:'Puzzle',
+ img:'https://img.gamedistribution.com/d710f86a708c4c3ea46336dbfe177567-512x384.jpg'
+},
+{
+ name:'Action Blast',
+ url:'https://html5.gamedistribution.com/99b5f30d028d40df825363d98fa5831f/',
+ cat:'Action',
+ img:'https://img.gamedistribution.com/99b5f30d028d40df825363d98fa5831f-512x384.jpg'
+},
+{
+ name:'Sport Fun',
+ url:'https://html5.gamedistribution.com/7003abf25cb3479eb3a8e0b5a02a3db6/',
+ cat:'Sports',
+ img:'https://img.gamedistribution.com/7003abf25cb3479eb3a8e0b5a02a3db6-512x384.jpg'
+},
+{
+ name:'Strategy Quest',
+ url:'https://html5.gamedistribution.com/87cb43c5492049b49b01491248d9ced1/',
+ cat:'Strategy',
+ img:'https://img.gamedistribution.com/87cb43c5492049b49b01491248d9ced1-512x384.jpg'
+},
+{
+ name:'Racing Mania',
+ url:'https://html5.gamedistribution.com/53fc51e1231447d5b5b85e03c2829e47/',
+ cat:'Racing',
+ img:'https://img.gamedistribution.com/53fc51e1231447d5b5b85e03c2829e47-512x384.jpg'
+},
+{
+ name:'OvO',
+ url:'https://html5.gamedistribution.com/1377b99c10284c229423118a941af3b1/',
+ cat:'Arcade',
+ img:'https://imgs.search.brave.com/pkpOC4TRNyTIeWe0okUgcgpWOYZKUj6LzaADLo7i1LY/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9lcGlj/b25saW5lZ2FtZXMu/Y29tL3dwLWNvbnRl/bnQvdXBsb2Fkcy8y/MDI1LzA5L092Ty1H/YW1lLndlYnA'
+},
+{
+ name:'Stacktris',
+ url:'https://class811.github.io/g6/stacktris/',
+ cat:'Puzzle',
+ img:'https://imgs.search.brave.com/kDKgULKHh9EMpTNBqpQC_yGeRo77uwuR2M0l0NGdzoo/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9pbWcu/cG9raS1jZG4uY29t/L2Nkbi1jZ2kvaW1h/Z2UvcT03OCxzY3E9/NTAsd2lkdGg9MjA0/LGhlaWdodD0yMDQs/Zml0PWNvdmVyLGY9/YXV0by9iYTA0ZWNh/MDVjMzYyYjA0ZGVl/YzQ0NjUxZTg2ZTM5/YS9zdGFja3RyaXMu/cG5n'
+},
+];
+
+let favorites = JSON.parse(localStorage.getItem('favorites')||'[]');
+let ranking = JSON.parse(localStorage.getItem('ranking')||'{}');
+let currentGame=null;
+
+const grid=document.getElementById('grid');
+const player=document.getElementById('player');
+const frame=document.getElementById('playerFrame');
+const titleEl=document.getElementById('playerTitle');
+const loader=document.getElementById('loader');
+
+/* RENDER */
+function render(list=games){
+grid.innerHTML='';
+list.forEach(g=>{
+const card=document.createElement('div');
+card.className='card';
+card.innerHTML=`
+<div class="fav ${favorites.includes(g.url)?'active':''}" onclick="event.stopPropagation();toggleFav('${g.url}',this)">★</div>
+<div class="thumb" style="background-image:url('${g.img}')"></div>
+<div class="title">${g.name}<br><span class="tag">${g.cat}</span></div>
+`;
+card.onclick=()=>openGame(g);
+grid.appendChild(card);
+});
+}
+render();
+
+/* PLAYER */
+function openGame(g){
+currentGame=g;
+loader.style.display='flex';
+frame.src=g.url;
+player.style.display='flex';
+titleEl.textContent=g.name;
+ranking[g.name]=(ranking[g.name]||0)+1;
+localStorage.setItem('ranking',JSON.stringify(ranking));
+setTimeout(()=>loader.style.display='none',900);
+}
+
+function closeGame(){
+frame.src='';
+player.style.display='none';
+}
+
+/* FAVORITOS */
+function toggleFav(url,el){
+if(favorites.includes(url)){
+favorites=favorites.filter(f=>f!==url);
+el.classList.remove('active');
+}else{
+favorites.push(url);
+el.classList.add('active');
+}
+localStorage.setItem('favorites',JSON.stringify(favorites));
+}
+
+function toggleFavorite(){
+if(!currentGame) return;
+if(favorites.includes(currentGame.url)){
+favorites=favorites.filter(f=>f!==currentGame.url);
+}else{
+favorites.push(currentGame.url);
+}
+localStorage.setItem('favorites',JSON.stringify(favorites));
+}
+
+/* VIEWS */
+function showFavorites(){
+render(games.filter(g=>favorites.includes(g.url)));
+}
+
+function showRanking(){
+const sorted=Object.entries(ranking).sort((a,b)=>b[1]-a[1]);
+grid.innerHTML='';
+sorted.forEach(([name,score])=>{
+const d=document.createElement('div');
+d.className='card';
+d.innerHTML=`<div class="thumb"></div><div class="title">${name}<br><span class="tag">Jugado ${score} veces</span></div>`;
+grid.appendChild(d);
+});
+}
+
+/* PROFILE */
+function createProfile(){
+let name=prompt("Nombre de perfil:");
+if(name){
+localStorage.setItem('profile',name);
+alert("Perfil creado: "+name);
+}
+}
+
+/* SEARCH */
+document.getElementById('search').addEventListener('input',e=>{
+const v=e.target.value.toLowerCase();
+render(games.filter(g=>g.name.toLowerCase().includes(v)));
+});
+
+/* FULLSCREEN */
+function toggleFullscreen(){
+if(!document.fullscreenElement){
+document.documentElement.requestFullscreen();
+}else{
+document.exitFullscreen();
+}
+}
+
+/* PWA */
+if('serviceWorker'in navigator){
+navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+</body>
+</html>
